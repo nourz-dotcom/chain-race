@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chain Race — PC3.2</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0D0B1A; --surface:#161228; --s2:#1E1836; --border:#2E2850;
+  --teal:#00F5C4; --teal-d:rgba(0,245,196,.13);
+  --pink:#FF3CAC; --pink-d:rgba(255,60,172,.13);
+  --yellow:#FFE500; --yellow-d:rgba(255,229,0,.13);
+  --orange:#FF7B00; --orange-d:rgba(255,123,0,.13);
+  --blue:#4DC9FF; --blue-d:rgba(77,201,255,.13);
+  --green:#00FF87; --green-d:rgba(0,255,135,.13);
+  --text:#F0EEF8; --muted:#7A74A0; --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;user-select:none;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 15% 10%,rgba(0,245,196,.05) 0%,transparent 55%),radial-gradient(ellipse 50% 35% at 85% 85%,rgba(255,60,172,.04) 0%,transparent 55%);pointer-events:none;z-index:0;}
+.scr{display:none;position:relative;z-index:1;}
+.scr.on{display:flex;flex-direction:column;min-height:100vh;}
+
+/* ── SHARED ATOMS ── */
+.badge{display:inline-block;font-size:.64rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);border:1px solid rgba(0,245,196,.25);background:var(--teal-d);padding:.28rem .8rem;border-radius:99px;}
+.btn{font-family:'Bebas Neue',sans-serif;letter-spacing:.1em;border:none;padding:.65rem 1.8rem;border-radius:99px;cursor:pointer;transition:transform .15s,box-shadow .15s;font-size:1.05rem;}
+.btn:hover{transform:translateY(-2px);}
+.btn:active{transform:scale(.97);}
+.btn-teal{background:var(--teal);color:var(--bg);box-shadow:0 4px 20px rgba(0,245,196,.2);}
+.btn-teal:hover{box-shadow:0 8px 28px rgba(0,245,196,.35);}
+.btn-pink{background:var(--pink);color:#fff;box-shadow:0 4px 20px rgba(255,60,172,.2);}
+.btn-pink:hover{box-shadow:0 8px 28px rgba(255,60,172,.35);}
+.btn-ghost{background:transparent;border:2px solid var(--teal);color:var(--teal);}
+.btn-ghost:hover{background:var(--teal);color:var(--bg);}
+.btn:disabled{opacity:.3;cursor:default;transform:none;box-shadow:none;}
+
+/* ── LOBBY ── */
+#lobby{align-items:center;justify-content:center;padding:2rem;text-align:center;background:radial-gradient(ellipse at 50% -5%,rgba(0,245,196,.07) 0%,transparent 50%);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,10vw,5.5rem);line-height:.95;background:linear-gradient(135deg,var(--teal) 0%,var(--blue) 50%,var(--pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.4rem;}
+.logo-sub{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.1rem,3vw,1.6rem);letter-spacing:.18em;color:var(--muted);margin-bottom:1.8rem;}
+.join-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.6rem 2rem;width:100%;max-width:380px;margin-bottom:1.2rem;position:relative;overflow:hidden;}
+.join-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),var(--pink));}
+.field-label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.45rem;text-align:left;}
+.field-input{width:100%;background:var(--s2);border:2px solid var(--border);color:var(--text);padding:.65rem 1rem;border-radius:8px;font-size:1rem;font-family:'Nunito',sans-serif;font-weight:700;outline:none;transition:border-color .2s,box-shadow .2s;}
+.field-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,245,196,.12);}
+.how-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.1rem 1.4rem;width:100%;max-width:380px;margin-bottom:1.4rem;text-align:left;}
+.how-title{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;}
+.how-row{display:flex;gap:.65rem;align-items:flex-start;margin-bottom:.48rem;font-size:.87rem;color:var(--text);}
+.how-dot{width:22px;height:22px;border-radius:50%;background:var(--teal-d);border:1px solid rgba(0,245,196,.3);display:flex;align-items:center;justify-content:center;font-size:.66rem;font-weight:800;color:var(--teal);flex-shrink:0;margin-top:1px;}
+.teacher-toggle{font-size:.76rem;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline;margin-top:1rem;}
+
+/* ── TEACHER PANEL (floating) ── */
+#tp{position:fixed;bottom:1rem;right:1rem;z-index:200;display:none;}
+#tp.show{display:block;}
+.tp-inner{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.2rem;box-shadow:0 8px 32px rgba(0,0,0,.4);min-width:200px;}
+.tp-label{font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;}
+.tp-btn{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);padding:.5rem .8rem;border-radius:8px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.84rem;margin-bottom:.4rem;transition:all .15s;text-align:left;}
+.tp-btn:hover{border-color:var(--teal);color:var(--teal);}
+
+/* ── GAME LAYOUT ── */
+#game{display:none;}
+#game.on{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;}
+
+.g-head{display:flex;align-items:center;justify-content:space-between;padding:.8rem 1.3rem;background:var(--surface);border-bottom:1px solid var(--border);gap:1rem;flex-wrap:wrap;position:relative;}
+.g-head::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),var(--blue),var(--pink));}
+.gh-player{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.05em;}
+.gh-meta{display:flex;align-items:center;gap:.8rem;}
+.gh-pts{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.04em;color:var(--teal);transition:color .3s;}
+.gh-pts-label{font-size:.72rem;color:var(--muted);font-weight:600;}
+.gh-streak{font-size:.72rem;font-weight:800;padding:.2rem .65rem;border-radius:99px;background:var(--orange-d);color:var(--orange);border:1px solid rgba(255,123,0,.25);display:none;}
+.gh-streak.show{display:inline-block;}
+.gh-level{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:.22rem .7rem;border-radius:99px;}
+.gh-level.l1{background:var(--teal-d);color:var(--teal);border:1px solid rgba(0,245,196,.25);}
+.gh-level.l2{background:var(--orange-d);color:var(--orange);border:1px solid rgba(255,123,0,.25);}
+.gh-level.l3{background:var(--pink-d);color:var(--pink);border:1px solid rgba(255,60,172,.25);}
+
+.gh-right{display:flex;align-items:center;gap:.9rem;}
+.round-counter{font-size:.72rem;color:var(--muted);font-weight:600;white-space:nowrap;}
+.t-ring{position:relative;width:52px;height:52px;flex-shrink:0;}
+.t-ring svg{transform:rotate(-90deg);}
+.t-bg{fill:none;stroke:var(--border);stroke-width:3.5;}
+.t-arc{fill:none;stroke:var(--teal);stroke-width:3.5;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s;}
+.t-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.04em;color:#fff;transition:color .3s;}
+
+/* ── QUESTION AREA ── */
+.q-area{flex:1;display:flex;flex-direction:column;padding:1.2rem;gap:1rem;overflow-y:auto;max-width:860px;width:100%;margin:0 auto;}
+
+.q-type-bar{display:flex;align-items:center;gap:.6rem;}
+.q-type-pill{font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:.22rem .75rem;border-radius:99px;}
+.q-type-pill.chain{background:var(--teal-d);color:var(--teal);border:1px solid rgba(0,245,196,.25);}
+.q-type-pill.sort{background:var(--blue-d);color:var(--blue);border:1px solid rgba(77,201,255,.25);}
+.q-type-pill.mcq{background:rgba(167,139,250,.13);color:#A78BFA;border:1px solid rgba(167,139,250,.25);}
+.q-pts-badge{font-size:.7rem;font-weight:800;color:var(--yellow);}
+
+.q-scenario{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.2rem;border-left:3px solid var(--teal);font-size:.95rem;line-height:1.72;flex-shrink:0;}
+.q-scenario-label{font-size:.65rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:.5rem;}
+.q-prompt{font-size:.95rem;font-weight:700;color:var(--text);}
+
+/* ── CHAIN ── */
+.chain-layout{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;flex:1;}
+.cards-col{display:flex;flex-direction:column;gap:.5rem;}
+.cards-col-label{font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.1rem;}
+.drag-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:.65rem .9rem;cursor:grab;display:flex;align-items:flex-start;gap:.6rem;touch-action:none;transition:transform .15s,box-shadow .15s,border-color .2s,opacity .2s;}
+.drag-card:hover{transform:translateX(4px);border-color:var(--teal);box-shadow:0 4px 20px rgba(0,0,0,.3);}
+.drag-card.dragging{opacity:.25;}
+.drag-card.used{opacity:.18;pointer-events:none;}
+.drag-card.correct-flash{animation:cPop .45s ease;border-color:var(--green);}
+.drag-card.wrong-flash{animation:wShake .38s ease;border-color:var(--pink);}
+@keyframes cPop{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes wShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+.card-icon{font-size:1rem;flex-shrink:0;margin-top:1px;}
+.card-text{font-size:.84rem;line-height:1.5;}
+.slots-col{display:flex;flex-direction:column;gap:.38rem;}
+.slots-col-label{font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.1rem;}
+.chain-slot{background:var(--surface);border:2px dashed var(--border);border-radius:10px;padding:.65rem .9rem;min-height:64px;display:flex;flex-direction:column;gap:.2rem;transition:border-color .2s,background .2s,transform .15s;position:relative;}
+.chain-slot.drag-over{border-color:var(--teal);border-style:solid;background:var(--teal-d);transform:scale(1.01);}
+.chain-slot.filled{border-style:solid;border-color:var(--border);}
+.chain-slot.correct{border-color:var(--green);background:var(--green-d);animation:slotOk .5s ease;}
+.chain-slot.incorrect{border-color:var(--pink);background:var(--pink-d);animation:slotBad .4s ease;}
+@keyframes slotOk{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes slotBad{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+.slot-step{font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;}
+.slot-hint{font-size:.72rem;color:var(--muted);font-style:italic;}
+.slot-content{font-size:.84rem;line-height:1.48;display:none;}
+.chain-slot.filled .slot-content{display:block;}
+.chain-slot.filled .slot-hint{display:none;}
+.slot-tick{position:absolute;right:.65rem;top:.65rem;font-size:.95rem;display:none;}
+.chain-slot.correct .slot-tick,.chain-slot.incorrect .slot-tick{display:block;}
+.chain-arrow-mini{text-align:center;font-size:.8rem;color:var(--border);margin:.01rem 0;flex-shrink:0;}
+
+/* ── SORT ── */
+.sort-cards{display:flex;flex-direction:column;gap:.5rem;}
+.sort-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:.75rem 1rem;cursor:grab;display:flex;align-items:flex-start;gap:.65rem;touch-action:none;transition:all .2s;}
+.sort-card:hover{border-color:var(--blue);transform:translateX(4px);}
+.sort-card.dragging{opacity:.25;}
+.sort-card.placed{opacity:.2;pointer-events:none;}
+.sort-slots{display:flex;flex-direction:column;gap:.38rem;}
+.sort-slot{background:var(--surface);border:2px dashed var(--border);border-radius:10px;padding:.65rem .9rem;min-height:58px;display:flex;align-items:center;gap:.65rem;transition:all .2s;position:relative;}
+.sort-slot.drag-over{border-color:var(--blue);border-style:solid;background:var(--blue-d);transform:scale(1.01);}
+.sort-slot.filled{border-style:solid;}
+.sort-slot.correct{border-color:var(--green);background:var(--green-d);}
+.sort-slot.incorrect{border-color:var(--pink);background:var(--pink-d);}
+.sort-slot-label{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;flex-shrink:0;}
+.sort-slot-content{font-size:.84rem;color:var(--text);}
+.sort-slot-tick{position:absolute;right:.65rem;top:50%;transform:translateY(-50%);font-size:.95rem;display:none;}
+.sort-slot.correct .sort-slot-tick,.sort-slot.incorrect .sort-slot-tick{display:block;}
+
+/* ── MCQ ── */
+.mcq-options{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.mcq-opt{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:.85rem 1rem;cursor:pointer;transition:all .2s;display:flex;align-items:flex-start;gap:.65rem;}
+.mcq-opt:hover{border-color:var(--blue);background:var(--blue-d);transform:translateY(-2px);}
+.mcq-opt.selected{border-color:var(--yellow);background:var(--yellow-d);}
+.mcq-opt.correct{border-color:var(--green);background:var(--green-d);}
+.mcq-opt.incorrect{border-color:var(--pink);background:var(--pink-d);}
+.mcq-letter{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.06em;width:24px;flex-shrink:0;}
+.mcq-opt:hover .mcq-letter{color:var(--blue);}
+.mcq-opt.correct .mcq-letter{color:var(--green);}
+.mcq-opt.incorrect .mcq-letter{color:var(--pink);}
+.mcq-text{font-size:.88rem;line-height:1.5;}
+
+/* ── BOTTOM BAR ── */
+.q-bar{background:var(--surface);border-top:1px solid var(--border);padding:.8rem 1.3rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-shrink:0;flex-wrap:wrap;max-width:860px;width:100%;margin:0 auto;}
+.q-hint-text{font-size:.8rem;color:var(--muted);font-weight:600;}
+.q-feedback{font-size:.88rem;font-weight:700;display:none;padding:.5rem .8rem;border-radius:8px;}
+.q-feedback.correct{background:var(--green-d);color:var(--green);}
+.q-feedback.partial{background:var(--yellow-d);color:var(--yellow);}
+.q-feedback.wrong{background:var(--pink-d);color:var(--pink);}
+
+/* ── IN-GAME LEADERBOARD ── */
+#ingame-lb{position:fixed;right:1rem;top:5rem;width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:.9rem 1rem;z-index:50;display:none;}
+#ingame-lb.show{display:block;}
+.ilb-title{font-size:.62rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;}
+.ilb-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;font-size:.82rem;}
+.ilb-rank{font-weight:800;font-size:.72rem;color:var(--muted);width:16px;}
+.ilb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.ilb-pts{font-family:'Bebas Neue',sans-serif;font-size:.95rem;color:var(--teal);}
+.ilb-row.me .ilb-name{color:var(--teal);}
+.ilb-row.me .ilb-pts{color:var(--yellow);}
+
+/* ── LEVEL UP TOAST ── */
+#lvl-toast{position:fixed;top:5rem;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--surface);border:2px solid var(--orange);border-radius:var(--r);padding:.75rem 1.4rem;text-align:center;z-index:150;display:none;animation:toastIn .4s cubic-bezier(.34,1.56,.64,1);}
+#lvl-toast.show{display:block;}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.lt-label{font-size:.64rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);}
+.lt-text{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.06em;color:var(--text);}
+
+/* ── FULL LEADERBOARD ── */
+#lb-screen{align-items:center;justify-content:flex-start;padding:2rem;}
+.lb-head{text-align:center;margin-bottom:1.8rem;}
+.lb-eyebrow{font-size:.66rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);margin-bottom:.5rem;}
+.lb-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,7vw,4rem);letter-spacing:.06em;background:linear-gradient(135deg,var(--yellow),var(--orange),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.3rem;}
+.lb-sub{color:var(--muted);font-size:.88rem;font-weight:600;}
+.lb-table{width:100%;max-width:560px;display:flex;flex-direction:column;gap:.5rem;}
+.lb-row{display:grid;grid-template-columns:52px 1fr auto auto;align-items:center;gap:.7rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:.8rem 1.1rem;animation:rowSlide .4s cubic-bezier(.34,1.2,.64,1) both;}
+@keyframes rowSlide{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+.lb-row:nth-child(1){animation-delay:.05s}.lb-row:nth-child(2){animation-delay:.1s}.lb-row:nth-child(3){animation-delay:.15s}.lb-row:nth-child(n+4){animation-delay:.18s}
+.lb-row.gold{border-color:var(--yellow);background:rgba(255,229,0,.05);}
+.lb-row.silver{border-color:#9CA3AF;}
+.lb-row.bronze{border-color:var(--orange);background:rgba(255,123,0,.05);}
+.lb-row.me{box-shadow:0 0 0 2px var(--teal);}
+.lb-rank{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;text-align:center;color:var(--muted);}
+.lb-row.gold .lb-rank{color:var(--yellow);}
+.lb-row.silver .lb-rank{color:#C0C7D0;}
+.lb-row.bronze .lb-rank{color:var(--orange);}
+.lb-name{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:.04em;}
+.lb-detail{font-size:.75rem;color:var(--muted);font-weight:600;}
+.lb-streak{font-size:.72rem;font-weight:800;color:var(--orange);}
+.lb-pts{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.06em;color:var(--teal);}
+.lb-row.gold .lb-pts{color:var(--yellow);}
+.lb-btns{display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap;justify-content:center;}
+
+/* ── CALL-ON ── */
+#callOn{position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:.9rem;padding:2rem;background:linear-gradient(135deg,rgba(13,11,26,.97),rgba(30,14,48,.97));backdrop-filter:blur(6px);}
+#callOn.show{display:flex;animation:fadeIn .3s;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.co-beam{position:absolute;width:320px;height:320px;background:radial-gradient(circle,rgba(0,245,196,.1) 0%,transparent 70%);border-radius:50%;animation:beamPulse 2s ease-in-out infinite;}
+@keyframes beamPulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:1}}
+.co-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);position:relative;}
+.co-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,10vw,5rem);letter-spacing:.06em;background:linear-gradient(135deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;position:relative;animation:nameIn .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes nameIn{from{transform:scale(.7) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.co-q{color:rgba(255,255,255,.85);font-size:1rem;max-width:440px;line-height:1.65;font-weight:600;position:relative;}
+
+/* ── PARTICLES ── */
+canvas{position:fixed;inset:0;pointer-events:none;z-index:100;}
+
+/* ── SCREEN SHAKE ── */
+@keyframes screenShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-6px) rotate(-.3deg)}30%{transform:translateX(6px) rotate(.3deg)}45%{transform:translateX(-4px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.shake{animation:screenShake .4s ease;}
+
+/* ── SYNC STATUS ── */
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:.35rem;transition:background .4s;}
+.sync-dot.live{background:var(--green);box-shadow:0 0 6px var(--green);}
+
+@media(max-width:640px){
+  .chain-layout{grid-template-columns:1fr;}
+  .mcq-options{grid-template-columns:1fr;}
+  #ingame-lb{display:none!important;}
+}
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+
+<!-- ══ LOBBY ══════════════════════════════════════════════════════════ -->
+<div id="lobby" class="scr on">
+  <div class="logo">CHAIN<br>RACE</div>
+  <div class="logo-sub">PC3.2 · Individual Competition</div>
+
+  <div class="join-card">
+    <label class="field-label">Your name — shown on the leaderboard</label>
+    <input class="field-input" id="pname" type="text" placeholder="Enter your name" maxlength="28"
+      oninput="document.getElementById('btn-join').disabled=this.value.trim().length<2"
+      onkeydown="if(event.key==='Enter'&&this.value.trim().length>=2)joinGame()">
+    <div style="height:.9rem"></div>
+    <button class="btn btn-teal" id="btn-join" style="width:100%;font-size:1.1rem;" onclick="joinGame()" disabled>JOIN THE RACE →</button>
+  </div>
+
+  <div class="how-box">
+    <div class="how-title">How it works</div>
+    <div class="how-row"><div class="how-dot">1</div>Everyone sees the same question — but your cards are shuffled differently. No copying.</div>
+    <div class="how-row"><div class="how-dot">2</div>Questions mix drag-drop chains, scenario sorting, and quick-fire MCQ.</div>
+    <div class="how-row"><div class="how-dot">3</div>Get it right → more points + harder questions. Wrong → easier questions. The leaderboard only shows points.</div>
+    <div class="how-row"><div class="how-dot">4</div>Your teacher can call on anyone at any time.</div>
+  </div>
+
+  <button class="teacher-toggle" onclick="toggleTeacher()">⚙ Teacher controls</button>
+</div>
+
+<!-- ══ GAME ════════════════════════════════════════════════════════════ -->
+<div id="game" class="scr">
+  <div class="g-head">
+    <div>
+      <div class="gh-player" id="gh-player"></div>
+      <div class="gh-meta">
+        <div class="gh-pts" id="gh-pts">0</div><div class="gh-pts-label">pts</div>
+        <div class="gh-level l1" id="gh-level">Level 1</div>
+        <div class="gh-streak" id="gh-streak">🔥 ×2</div>
+      </div>
+    </div>
+    <div class="gh-right">
+      <div style="font-size:.7rem;color:var(--muted);display:flex;align-items:center;">
+        <span class="sync-dot" id="sync-dot"></span><span id="sync-label">connecting…</span>
+      </div>
+      <div class="round-counter" id="round-counter">Q 1</div>
+      <div class="t-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle class="t-bg" cx="26" cy="26" r="21"/>
+          <circle class="t-arc" id="t-arc" cx="26" cy="26" r="21" stroke-dasharray="131.9" stroke-dashoffset="0"/>
+        </svg>
+        <div class="t-num" id="t-num">30</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-area" id="q-area"></div>
+
+  <div class="q-bar">
+    <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+      <div class="q-hint-text" id="q-hint"></div>
+      <div class="q-feedback" id="q-fb"></div>
+    </div>
+    <div style="display:flex;gap:.6rem;">
+      <button class="btn btn-teal" id="btn-submit" onclick="submitQ()" disabled style="font-size:.95rem;padding:.55rem 1.5rem;">SUBMIT</button>
+      <button class="btn btn-pink" id="btn-next" onclick="nextQ()" style="display:none;font-size:.95rem;padding:.55rem 1.5rem;">NEXT →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── In-game leaderboard ── -->
+<div id="ingame-lb">
+  <div class="ilb-title">🏆 Live Scores</div>
+  <div id="ilb-rows"></div>
+</div>
+
+<!-- ── Level up toast ── -->
+<div id="lvl-toast">
+  <div class="lt-label">⬆ Level up!</div>
+  <div class="lt-text" id="lt-text">Now on Level 2</div>
+</div>
+
+<!-- ══ LEADERBOARD ════════════════════════════════════════════════════ -->
+<div id="lb-screen" class="scr">
+  <div class="lb-head">
+    <div class="lb-eyebrow">Final Results</div>
+    <div class="lb-title">LEADERBOARD</div>
+    <div class="lb-sub" id="lb-sub"></div>
+  </div>
+  <div class="lb-table" id="lb-table"></div>
+  <div class="lb-btns">
+    <button class="btn btn-ghost" onclick="goLobby()">← Play Again</button>
+    <button class="btn" style="background:var(--s2);color:var(--muted);border:1px solid var(--border);" onclick="clearLB()">Clear Scores</button>
+  </div>
+</div>
+
+<!-- ══ CALL-ON ═════════════════════════════════════════════════════════ -->
+<div id="callOn">
+  <div class="co-beam"></div>
+  <div class="co-eyebrow">Calling on…</div>
+  <div class="co-name" id="co-name"></div>
+  <div class="co-q" id="co-q"></div>
+  <button class="btn btn-ghost" onclick="dismissCall()" style="margin-top:.5rem;position:relative;">Dismiss</button>
+</div>
+
+<!-- ══ TEACHER PANEL ═══════════════════════════════════════════════════ -->
+<div id="tp">
+  <div class="tp-inner">
+    <div class="tp-label">Teacher Controls</div>
+    <button class="tp-btn" onclick="callOnStudent()">🎲 Call on someone</button>
+    <button class="tp-btn" onclick="showFullLB()">📊 Show leaderboard</button>
+    <button class="tp-btn" onclick="document.getElementById('ingame-lb').classList.toggle('show')">📋 Toggle live scores</button>
+    <button class="tp-btn" onclick="clearLB()">🗑 Clear all scores</button>
+  </div>
+</div>
+
+<!-- ══ FIREBASE SDK ════════════════════════════════════════════════════ -->
+<script type="module">
+// ─────────────────────────────────────────────────────────────────────────
+// 🔧 PASTE YOUR FIREBASE CONFIG HERE — replace the values below
+// ─────────────────────────────────────────────────────────────────────────
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, remove, get }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDc8II2u_LSPXG250clpc4NWGhEkfWdtRE",
+  authDomain: "ahs50-stressor-chain-race.firebaseapp.com",
+  databaseURL: "https://ahs50-stressor-chain-race-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ahs50-stressor-chain-race",
+  storageBucket: "ahs50-stressor-chain-race.firebasestorage.app",
+  messagingSenderId: "123540279579",
+  appId: "1:123540279579:web:86208e81f3a9e2d382c3be"
+};
+// ─────────────────────────────────────────────────────────────────────────
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+const LB_REF = ref(db, 'leaderboard');
+
+// Expose DB helpers to global scope so the game logic below can call them
+window._fbSave = async function(name, score, level, qs) {
+  const key = name.replace(/[.#$[\]]/g, '_'); // Firebase key-safe
+  await set(ref(db, 'leaderboard/' + key), { name, score, level, qs, updatedAt: Date.now() });
+};
+
+window._fbClear = async function() {
+  await remove(LB_REF);
+};
+
+// Real-time listener — fires whenever any player's score changes
+onValue(LB_REF, snap => {
+  const raw = snap.val() || {};
+  const lb = Object.values(raw).sort((a, b) => b.score - a.score);
+  window._lbCache = lb;
+  // Update sync indicator
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if (dot) { dot.classList.add('live'); }
+  if (lbl) { lbl.textContent = 'live'; }
+  // Refresh UI
+  if (typeof window.refreshIngameLB === 'function') window.refreshIngameLB();
+  if (document.getElementById('lb-screen')?.classList.contains('on')) {
+    if (typeof window.buildFullLB === 'function') window.buildFullLB();
+  }
+});
+</script>
+
+<script>
+// ── AUDIO ────────────────────────────────────────────────────────────────
+const AC = new (window.AudioContext||window.webkitAudioContext)();
+function tone(f,t,d,v=.15,delay=0){const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.type=t;o.frequency.value=f;const s=AC.currentTime+delay;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d);}
+function sfxDrop(){tone(440,'sine',.1,.12);}
+function sfxCorrect(){tone(600,'sine',.1,.12);tone(750,'sine',.12,.1,.06);}
+function sfxWrong(){tone(220,'sawtooth',.2,.15);tone(160,'sawtooth',.25,.12,.08);}
+function sfxPerfect(){[523,659,784,1047].forEach((f,i)=>tone(f,'triangle',.3,.14,i*.08));setTimeout(()=>{tone(1047,'sine',.5,.12);tone(1319,'sine',.5,.1,.04);tone(1568,'sine',.5,.1,.08);},380);}
+function sfxTick(){tone(880,'square',.06,.07);}
+function sfxLvlUp(){[440,550,660,880].forEach((f,i)=>tone(f,'sine',.2,.12,i*.07));}
+function sfxBuzzer(){tone(180,'sawtooth',.4,.18);tone(140,'sawtooth',.5,.14,.1);}
+document.addEventListener('click',()=>{if(AC.state==='suspended')AC.resume();},{once:true});
+
+// ── PARTICLES ────────────────────────────────────────────────────────────
+const cvs=document.getElementById('cvs'),ctx=cvs.getContext('2d');
+const pts=[];const COLS=['#00F5C4','#FF3CAC','#FFE500','#4DC9FF','#FF7B00','#00FF87'];
+function resize(){cvs.width=innerWidth;cvs.height=innerHeight;}
+addEventListener('resize',resize);resize();
+function burst(x,y,n=18,color=null){for(let i=0;i<n;i++){const a=Math.PI*2*i/n+(Math.random()-.5)*.5,sp=80+Math.random()*180;pts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,r:3+Math.random()*5,color:color||COLS[Math.floor(Math.random()*COLS.length)],life:1,decay:.018+Math.random()*.015,g:120});}}
+function confetti(){for(let i=0;i<90;i++)pts.push({x:Math.random()*cvs.width,y:-10,vx:(Math.random()-.5)*200,vy:80+Math.random()*200,r:4+Math.random()*6,color:COLS[Math.floor(Math.random()*COLS.length)],life:1,decay:.007+Math.random()*.007,g:0,rot:Math.random()*Math.PI*2,rs:(Math.random()-.5)*8});}
+let lt=0;
+function animP(ts){const dt=Math.min((ts-lt)/1000,.05);lt=ts;ctx.clearRect(0,0,cvs.width,cvs.height);for(let i=pts.length-1;i>=0;i--){const p=pts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=p.decay;if(p.rot!==undefined)p.rot+=p.rs*dt;if(p.life<=0){pts.splice(i,1);continue;}ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.translate(p.x,p.y);if(p.rot!==undefined){ctx.rotate(p.rot);ctx.fillRect(-p.r,-p.r*.5,p.r*2,p.r);}else{ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}ctx.restore();}requestAnimationFrame(animP);}
+requestAnimationFrame(animP);
+
+// ── QUESTION DATA ────────────────────────────────────────────────────────
+const QUESTIONS = [
+  { id:'ch1', type:'chain', diff:1, pts:3,
+    scenario:"Amal's ward has been short-staffed for two weeks. She covers extra shifts, sleeps poorly, and forgets small details during care. A patient says she seemed rushed.",
+    cards:[
+      {id:'a',slot:'stressor',icon:'⚡',text:'Sustained understaffing — extra shifts without recovery time.'},
+      {id:'b',slot:'wellbeing',icon:'🧠',text:'Chronic exhaustion and poor sleep — arriving depleted each shift.'},
+      {id:'c',slot:'staff',icon:'👩‍⚕️',text:'Forgetting details, impatient with patients, rushing through care.'},
+      {id:'d',slot:'patient',icon:'🏥',text:'Patient felt rushed and received no clear explanation — trust affected.'},
+    ]},
+  { id:'ch2', type:'chain', diff:1, pts:3,
+    scenario:"Hassan worries constantly about making mistakes. Before every appointment his heart races. He second-guesses himself and speaks without confidence.",
+    cards:[
+      {id:'a',slot:'stressor',icon:'⚡',text:'Fear of making mistakes — persistent hypervigilance specific to healthcare.'},
+      {id:'b',slot:'wellbeing',icon:'🧠',text:'Chronic anxiety and physical tension — stress never fully switches off.'},
+      {id:'c',slot:'staff',icon:'👩‍⚕️',text:'Second-guesses decisions, slower tasks, low clinical confidence.'},
+      {id:'d',slot:'patient',icon:'🏥',text:'Patient lost confidence and sought reassurance from another clinician.'},
+    ]},
+  { id:'ch3', type:'chain', diff:2, pts:4,
+    scenario:"Noura works in emergency care and has dealt with several traumatic cases this month. She feels drained, can't switch off, and recently missed a critical handover update.",
+    cards:[
+      {id:'a',slot:'stressor',icon:'⚡',text:'Repeated traumatic situations without structured debrief — emotional demands exceed recovery.'},
+      {id:'b',slot:'wellbeing',icon:'🧠',text:'Emotional exhaustion and inability to switch off — resources not replenishing.'},
+      {id:'c',slot:'staff',icon:'👩‍⚕️',text:'Reduced handover focus, missed critical patient information.'},
+      {id:'d',slot:'patient',icon:'🏥',text:'A patient condition update was missed — direct patient safety risk.'},
+    ]},
+  { id:'ch4', type:'chain', diff:2, pts:4,
+    scenario:"Mariam's manager left unexpectedly and hasn't been replaced. She still comes to work but completes tasks slowly and barely speaks to residents. One resident has become withdrawn.",
+    cards:[
+      {id:'a',slot:'stressor',icon:'⚡',text:'Absence of management support — no psychological safety, no structure.'},
+      {id:'b',slot:'wellbeing',icon:'🧠',text:'Low mood and loss of motivation — apathy stage of burnout.'},
+      {id:'c',slot:'staff',icon:'👩‍⚕️',text:'Slow tasks, minimal resident interaction — emotional care quality collapsed.'},
+      {id:'d',slot:'patient',icon:'🏥',text:"Resident becomes withdrawn in response to Mariam's emotional absence."},
+    ]},
+  { id:'ch5', type:'chain', diff:3, pts:5,
+    scenario:"A community nurse has absorbed a departed colleague's caseload without consultation. She completes visits efficiently but has stopped asking open questions, sticking only to clinical tasks.",
+    cards:[
+      {id:'a',slot:'stressor',icon:'⚡',text:'Sudden caseload increase without consent — systemic overload with no recovery mechanism.'},
+      {id:'b',slot:'wellbeing',icon:'🧠',text:'Functional but emotionally switched off — describes herself as "competent but not present."'},
+      {id:'c',slot:'staff',icon:'👩‍⚕️',text:'Mechanically completes clinical tasks — person-centred care has disappeared.'},
+      {id:'d',slot:'patient',icon:'🏥',text:'Patients no longer feel heard as individuals — quality and dignity of care reduced.'},
+    ]},
+  { id:'so1', type:'sort', diff:1, pts:3,
+    prompt:"Drag these four descriptions into the correct order along the chain: Stressor → Wellbeing → Staff → Patient.",
+    items:[
+      {id:'s1',label:'Stressor',text:'The dental clinic consistently overbooks — Omar works long hours every day.'},
+      {id:'s2',label:'Wellbeing',text:'Omar feels completely worn out; even routine tasks are becoming difficult.'},
+      {id:'s3',label:'Staff',text:'He becomes irritable and disorganised — the clinical atmosphere deteriorates.'},
+      {id:'s4',label:'Patient',text:'A patient becomes visibly anxious because the room feels tense and staff are not reassuring.'},
+    ]},
+  { id:'so2', type:'sort', diff:1, pts:3,
+    prompt:"Put these four statements in the correct chain order: Stressor → Wellbeing → Staff → Patient.",
+    items:[
+      {id:'s1',label:'Stressor',text:'Yousef has to complete heavy paperwork while simultaneously supporting a high patient caseload.'},
+      {id:'s2',label:'Wellbeing',text:'He feels overwhelmed and anxious — avoids asking colleagues for help.'},
+      {id:'s3',label:'Staff',text:'He rushes through appointments and listens less attentively.'},
+      {id:'s4',label:'Patient',text:'A patient says she did not feel listened to during her appointment.'},
+    ]},
+  { id:'so3', type:'sort', diff:2, pts:4,
+    prompt:"Order these from cause to consequence — Stressor → Wellbeing → Staff → Patient.",
+    items:[
+      {id:'s1',label:'Patient',text:"A patient's relative mentions that the support worker \"didn't seem to hear them the first time.\""},
+      {id:'s2',label:'Staff',text:'Fatima seems distracted and says very little in handovers.'},
+      {id:'s3',label:'Stressor',text:"Fatima's manager has been off sick for a month with no clear replacement."},
+      {id:'s4',label:'Wellbeing',text:'Fatima arrives late, stops volunteering for tasks, and has lost her usual enthusiasm.'},
+    ]},
+  { id:'so4', type:'sort', diff:3, pts:5,
+    prompt:"This is a harder chain — subtle language. Order correctly: Stressor → Wellbeing → Staff → Patient.",
+    items:[
+      {id:'s1',label:'Wellbeing',text:'A sense of futility sets in — effort no longer feels connected to outcome.'},
+      {id:'s2',label:'Patient',text:'Patients receive technically correct but impersonal care — reduced dignity and satisfaction.'},
+      {id:'s3',label:'Stressor',text:'The team culture rewards staying late and penalises those who take leave.'},
+      {id:'s4',label:'Staff',text:'Care becomes mechanical — the emotional quality of interactions has disappeared.'},
+    ]},
+  { id:'mc1', type:'mcq', diff:1, pts:2,
+    prompt:"Which of these best describes the difference between acute stress and chronic stress?",
+    options:[
+      {id:'A',text:'Acute stress is more dangerous because it is intense.',correct:false},
+      {id:'B',text:'Chronic stress is sustained without recovery — it depletes the person over time, unlike acute stress which resolves.',correct:true},
+      {id:'C',text:'They are the same thing — all stress is harmful.',correct:false},
+      {id:'D',text:'Acute stress causes burnout; chronic stress does not.',correct:false},
+    ]},
+  { id:'mc2', type:'mcq', diff:1, pts:2,
+    prompt:"What is 'emotional labour' in healthcare?",
+    options:[
+      {id:'A',text:'The physical effort of caring for patients.',correct:false},
+      {id:'B',text:'The administrative paperwork required in clinical roles.',correct:false},
+      {id:'C',text:'Managing and displaying emotions as part of the job — staying calm, being warm — which depletes mental resources over time.',correct:true},
+      {id:'D',text:'The feeling of satisfaction healthcare workers get from helping others.',correct:false},
+    ]},
+  { id:'mc3', type:'mcq', diff:1, pts:2,
+    prompt:"A healthcare worker begins calling in sick more frequently, withdraws from colleagues, and makes more small errors. Which stage of burnout does this most likely describe?",
+    options:[
+      {id:'A',text:'Enthusiasm — they are still motivated and engaged.',correct:false},
+      {id:'B',text:'Stagnation — performance maintained but motivation waning.',correct:false},
+      {id:'C',text:'Frustration — early visible signs are appearing.',correct:false},
+      {id:'D',text:'Apathy/Burnout — behavioural signs are clear and performance is significantly impaired.',correct:true},
+    ]},
+  { id:'mc4', type:'mcq', diff:2, pts:3,
+    prompt:"Why does the ABSENCE of psychological safety count as a workplace stressor — not just the presence of negative things?",
+    options:[
+      {id:'A',text:'Because it makes staff unhappy and unhappy staff work less.',correct:false},
+      {id:'B',text:'Because without psychological safety, stress cannot be offloaded or processed — problems grow silently and the burnout process accelerates.',correct:true},
+      {id:'C',text:'Because staff need to feel safe to do their jobs physically.',correct:false},
+      {id:'D',text:"It doesn't — only active stressors like overwork cause burnout.",correct:false},
+    ]},
+  { id:'mc5', type:'mcq', diff:2, pts:3,
+    prompt:"A burnt-out nurse explains procedures less clearly and responds less warmly. Which TWO patient outcomes are most directly at risk? Choose the BEST answer.",
+    options:[
+      {id:'A',text:'Medication errors and missed observations.',correct:false},
+      {id:'B',text:'Communication failures and reduced empathy — the patient feels confused and dismissed.',correct:true},
+      {id:'C',text:'The patient is at risk of infection.',correct:false},
+      {id:'D',text:'None — professional training overrides personal feelings at work.',correct:false},
+    ]},
+  { id:'mc6', type:'mcq', diff:3, pts:4,
+    prompt:"Which of these Q4 answers would score Distinction — and why?",
+    options:[
+      {id:'A',text:'"She should take a break and rest more between shifts."',correct:false},
+      {id:'B',text:'"Management should support her."',correct:false},
+      {id:'C',text:'"A workload review and additional staffing would address the primary stressor. Regular supervision and occupational health access would support her wellbeing — because staff wellbeing is a patient safety intervention, not just a pastoral one."',correct:true},
+      {id:'D',text:'"She needs therapy to deal with her stress."',correct:false},
+    ]},
+  { id:'mc7', type:'mcq', diff:3, pts:4,
+    prompt:"Why does burnout typically go unnoticed until Stage 4 or 5 — even by managers who care?",
+    options:[
+      {id:'A',text:'Managers are trained to ignore wellbeing issues.',correct:false},
+      {id:'B',text:'Early stages (Enthusiasm → Stagnation) look like normal variation. Stage 3 frustration is often attributed to personality. Emotional and physical signs are internal and masked by professional behaviour.',correct:true},
+      {id:'C',text:'Healthcare workers never talk about their feelings at work.',correct:false},
+      {id:'D',text:'Burnout only affects performance in Stage 5 — earlier stages have no observable signs.',correct:false},
+    ]},
+];
+
+const CALL_QS = [
+  "Explain the stressor in your last question — why is it specifically damaging in healthcare?",
+  "What is the difference between the wellbeing decline and the staff outcome in the chain?",
+  "What protective factor is absent in that scenario — and what would it have changed?",
+  "Use the word 'because' to connect the wellbeing sign to the staff outcome.",
+  "At which burnout stage is the staff member in that scenario — and why?",
+  "Is the patient impact about safety, dignity, or both? Explain.",
+  "What would a Distinction-level Q4 answer say about that scenario?",
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────
+window._lbCache = [];
+let playerName='', score=0, level=1, streak=0, questionIdx=0;
+let timerInterval=null, timeLeft=30, submitted=false;
+let placements={}, dragId=null;
+let selectedMCQ=null, sortPlacements={};
+let usedQIds=[], currentQ=null, teacherVisible=false;
+
+// ── HELPERS ──────────────────────────────────────────────────────────────
+function fy(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fyCards(arr){const a=fy(arr);const order=a.map(c=>c.slot||c.id).join(',');const correct=['stressor','wellbeing','staff','patient'].join(',');if(order===correct)return fyCards(arr);return a;}
+
+// ── JOIN ─────────────────────────────────────────────────────────────────
+function joinGame(){
+  playerName=document.getElementById('pname').value.trim();
+  if(!playerName)return;
+  score=0;level=1;streak=0;questionIdx=0;usedQIds=[];
+  showScreen('game');
+  document.getElementById('gh-player').textContent=playerName;
+  document.getElementById('ingame-lb').classList.add('show');
+  loadNextQ();
+}
+window.joinGame=joinGame;
+
+// ── QUESTION SELECTION ────────────────────────────────────────────────────
+function pickQuestion(){
+  const pool=QUESTIONS.filter(q=>{
+    if(usedQIds.includes(q.id))return false;
+    if(level===1)return q.diff===1;
+    if(level===2)return q.diff<=2;
+    return true;
+  });
+  if(!pool.length){
+    const any=QUESTIONS.filter(q=>!usedQIds.includes(q.id));
+    if(!any.length)return null;
+    return any[Math.floor(Math.random()*any.length)];
+  }
+  const lastType=currentQ?currentQ.type:null;
+  const varied=pool.filter(q=>q.type!==lastType);
+  const chosen=varied.length?varied:pool;
+  return chosen[Math.floor(Math.random()*chosen.length)];
+}
+
+function loadNextQ(){
+  submitted=false;placements={};selectedMCQ=null;sortPlacements={};
+  currentQ=pickQuestion();
+  if(!currentQ){endGame();return;}
+  usedQIds.push(currentQ.id);
+  questionIdx++;
+  document.getElementById('round-counter').textContent=`Q ${questionIdx}`;
+  document.getElementById('btn-submit').disabled=true;
+  document.getElementById('btn-submit').style.display='inline-block';
+  document.getElementById('btn-next').style.display='none';
+  document.getElementById('q-fb').style.display='none';
+  document.getElementById('q-fb').className='q-feedback';
+  document.getElementById('q-hint').textContent='';
+  renderQ(currentQ);
+  startTimer();
+}
+window.loadNextQ=loadNextQ;
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function renderQ(q){
+  const area=document.getElementById('q-area');
+  const timeMap={1:35,2:30,3:25};
+  timeLeft=timeMap[q.diff]||30;
+  if(q.type==='chain')renderChain(area,q);
+  else if(q.type==='sort')renderSort(area,q);
+  else renderMCQ(area,q);
+}
+
+function typeLabel(q){
+  const map={chain:'Drag & Drop Chain',sort:'Sort the Scenario',mcq:'Quick Fire MCQ'};
+  const cls={chain:'chain',sort:'sort',mcq:'mcq'};
+  return `<div class="q-type-bar"><div class="q-type-pill ${cls[q.type]}">${map[q.type]}</div><div class="q-pts-badge">+${q.pts} pts</div></div>`;
+}
+
+function renderChain(area,q){
+  const cards=fyCards([...q.cards]);
+  area.innerHTML=`${typeLabel(q)}
+    <div class="q-scenario"><div class="q-scenario-label">Scenario</div>${q.scenario}</div>
+    <div class="chain-layout">
+      <div class="cards-col">
+        <div class="cards-col-label">Cards — drag to chain →</div>
+        <div class="cards-grid" id="cg">
+          ${cards.map(c=>`<div class="drag-card" id="card-${c.id}" draggable="true" data-id="${c.id}" data-slot="${c.slot}"
+            ondragstart="ds(event,'${c.id}')" ondragend="de(event)">
+            <div class="card-icon">${c.icon}</div><div class="card-text">${c.text}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="slots-col">
+        <div class="slots-col-label">The Chain</div>
+        ${['stressor','wellbeing','staff','patient'].map((sl,i)=>{
+          const colors=['var(--yellow)','var(--pink)','var(--blue)','var(--teal)'];
+          const hints=['What is the workplace pressure?','How does it affect the person?','What changes in their work?','What does the patient experience?'];
+          return `${i>0?'<div class="chain-arrow-mini">↓</div>':''}
+          <div class="chain-slot" id="slot-${sl}" data-slot="${sl}"
+            ondragover="ov(event)" ondragleave="ol(event)" ondrop="od(event,'${sl}')">
+            <div class="slot-step" style="color:${colors[i]}">${'①②③④'[i]} ${sl.charAt(0).toUpperCase()+sl.slice(1)}</div>
+            <div class="slot-hint">${hints[i]}</div>
+            <div class="slot-content" id="sc-${sl}"></div>
+            <div class="slot-tick" id="si-${sl}"></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  cards.forEach(c=>addTouch('card-'+c.id));
+}
+
+function renderSort(area,q){
+  const items=fy([...q.items]);
+  const labels=['Stressor','Wellbeing','Staff','Patient'];
+  area.innerHTML=`${typeLabel(q)}
+    <div class="q-prompt">${q.prompt}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.9rem;flex:1;">
+      <div>
+        <div class="cards-col-label" style="margin-bottom:.5rem">Cards</div>
+        <div class="sort-cards" id="sort-cards">
+          ${items.map(c=>`<div class="sort-card" id="scard-${c.id}" draggable="true" data-id="${c.id}"
+            ondragstart="sds(event,'${c.id}')" ondragend="sde(event)">
+            <div class="card-text">${c.text}</div></div>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="cards-col-label" style="margin-bottom:.5rem">Chain Slots</div>
+        <div class="sort-slots" id="sort-slots">
+          ${labels.map((lbl,i)=>`<div class="sort-slot" id="sslot-${i}" data-pos="${i}"
+            ondragover="sov(event)" ondragleave="sol(event)" ondrop="sod(event,${i})">
+            <div class="sort-slot-label" style="color:${'var(--yellow) var(--pink) var(--blue) var(--teal)'.split(' ')[i]}">⁣${i+1} ${lbl}</div>
+            <div class="sort-slot-content" id="ssc-${i}"></div>
+            <div class="sort-slot-tick" id="ssi-${i}"></div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  items.forEach(c=>addSortTouch('scard-'+c.id));
+}
+
+function renderMCQ(area,q){
+  area.innerHTML=`${typeLabel(q)}
+    <div class="q-prompt">${q.prompt}</div>
+    <div class="mcq-options">
+      ${q.options.map(o=>`<div class="mcq-opt" id="opt-${o.id}" onclick="selectMCQ('${o.id}')">
+        <div class="mcq-letter">${o.id}</div><div class="mcq-text">${o.text}</div></div>`).join('')}
+    </div>`;
+}
+
+// ── DRAG (chain) ──────────────────────────────────────────────────────────
+function ds(e,id){if(!submitted){dragId=id;e.dataTransfer.effectAllowed='move';setTimeout(()=>document.getElementById('card-'+id)?.classList.add('dragging'),0);}}
+function de(){if(dragId)document.getElementById('card-'+dragId)?.classList.remove('dragging');dragId=null;document.querySelectorAll('.chain-slot').forEach(s=>s.classList.remove('drag-over'));}
+function ov(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function ol(e){e.currentTarget.classList.remove('drag-over');}
+function od(e,sl){e.preventDefault();e.currentTarget.classList.remove('drag-over');if(!dragId||submitted)return;sfxDrop();placeCard(dragId,sl);}
+window.ds=ds;window.de=de;window.ov=ov;window.ol=ol;window.od=od;
+
+function placeCard(cardId,slotName){
+  const card=currentQ.cards.find(c=>c.id===cardId);if(!card)return;
+  Object.entries(placements).forEach(([s,cid])=>{if(cid===cardId){delete placements[s];const prev=document.getElementById('slot-'+s);if(prev){prev.className='chain-slot';prev.dataset.cardId='';document.getElementById('sc-'+s).textContent='';}}}); 
+  const existing=document.getElementById('slot-'+slotName)?.dataset.cardId;
+  if(existing&&existing!==cardId){delete placements[slotName];document.getElementById('card-'+existing)?.classList.remove('used');}
+  placements[slotName]=cardId;
+  const slotEl=document.getElementById('slot-'+slotName);
+  if(slotEl){slotEl.classList.add('filled');slotEl.dataset.cardId=cardId;document.getElementById('sc-'+slotName).textContent=card.text;document.getElementById('card-'+cardId).classList.add('used');}
+  document.getElementById('btn-submit').disabled=Object.keys(placements).length<4;
+  document.getElementById('q-hint').textContent=Object.keys(placements).length===4?'All placed — submit!':Object.keys(placements).length+' of 4 placed';
+}
+
+function addTouch(elId){
+  const el=document.getElementById(elId);if(!el)return;
+  let clone=null;
+  el.addEventListener('touchstart',e=>{if(submitted)return;dragId=el.dataset.id;sfxDrop();const t=e.touches[0];clone=el.cloneNode(true);Object.assign(clone.style,{position:'fixed',top:(t.clientY-28)+'px',left:(t.clientX-70)+'px',width:el.offsetWidth+'px',opacity:'.88',pointerEvents:'none',zIndex:'999',border:'2px solid var(--teal)',borderRadius:'10px',background:'var(--surface)',padding:'.65rem .9rem',fontSize:'.84rem'});document.body.appendChild(clone);el.classList.add('dragging');},{passive:true});
+  el.addEventListener('touchmove',e=>{if(!clone)return;e.preventDefault();const t=e.touches[0];clone.style.top=(t.clientY-28)+'px';clone.style.left=(t.clientX-70)+'px';document.querySelectorAll('.chain-slot').forEach(s=>s.classList.remove('drag-over'));document.elementFromPoint(t.clientX,t.clientY)?.closest('.chain-slot')?.classList.add('drag-over');},{passive:false});
+  el.addEventListener('touchend',e=>{if(clone){document.body.removeChild(clone);clone=null;}el.classList.remove('dragging');document.querySelectorAll('.chain-slot').forEach(s=>s.classList.remove('drag-over'));const t=e.changedTouches[0];const slot=document.elementFromPoint(t.clientX,t.clientY)?.closest('.chain-slot');if(slot&&dragId&&!submitted){sfxDrop();placeCard(dragId,slot.dataset.slot);}dragId=null;});
+}
+
+// ── DRAG (sort) ───────────────────────────────────────────────────────────
+let sortDragId=null;
+function sds(e,id){if(!submitted){sortDragId=id;e.dataTransfer.effectAllowed='move';setTimeout(()=>document.getElementById('scard-'+id)?.classList.add('dragging'),0);}}
+function sde(){if(sortDragId)document.getElementById('scard-'+sortDragId)?.classList.remove('dragging');sortDragId=null;document.querySelectorAll('.sort-slot').forEach(s=>s.classList.remove('drag-over'));}
+function sov(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function sol(e){e.currentTarget.classList.remove('drag-over');}
+function sod(e,pos){e.preventDefault();e.currentTarget.classList.remove('drag-over');if(!sortDragId||submitted)return;sfxDrop();placeSort(sortDragId,pos);}
+window.sds=sds;window.sde=sde;window.sov=sov;window.sol=sol;window.sod=sod;
+
+function placeSort(cardId,pos){
+  const item=currentQ.items.find(c=>c.id===cardId);if(!item)return;
+  Object.entries(sortPlacements).forEach(([p,cid])=>{if(cid===cardId){delete sortPlacements[p];const prev=document.getElementById('sslot-'+p);if(prev){prev.className='sort-slot';prev.dataset.cardId='';document.getElementById('ssc-'+p).textContent='';}}}); 
+  const existing=document.getElementById('sslot-'+pos)?.dataset.cardId;
+  if(existing&&existing!==cardId){delete sortPlacements[pos];document.getElementById('scard-'+existing)?.classList.remove('placed');}
+  sortPlacements[pos]=cardId;
+  const slotEl=document.getElementById('sslot-'+pos);
+  if(slotEl){slotEl.classList.add('filled');slotEl.dataset.cardId=cardId;document.getElementById('ssc-'+pos).textContent=item.text;document.getElementById('scard-'+cardId).classList.add('placed');}
+  document.getElementById('btn-submit').disabled=Object.keys(sortPlacements).length<4;
+  document.getElementById('q-hint').textContent=Object.keys(sortPlacements).length===4?'All placed — submit!':Object.keys(sortPlacements).length+' of 4 placed';
+}
+
+function addSortTouch(elId){
+  const el=document.getElementById(elId);if(!el)return;let clone=null;
+  el.addEventListener('touchstart',e=>{if(submitted)return;sortDragId=el.dataset.id;sfxDrop();const t=e.touches[0];clone=el.cloneNode(true);Object.assign(clone.style,{position:'fixed',top:(t.clientY-24)+'px',left:(t.clientX-70)+'px',width:el.offsetWidth+'px',opacity:'.88',pointerEvents:'none',zIndex:'999',border:'2px solid var(--blue)',borderRadius:'10px',background:'var(--surface)',padding:'.65rem .9rem',fontSize:'.84rem'});document.body.appendChild(clone);el.classList.add('dragging');},{passive:true});
+  el.addEventListener('touchmove',e=>{if(!clone)return;e.preventDefault();const t=e.touches[0];clone.style.top=(t.clientY-24)+'px';clone.style.left=(t.clientX-70)+'px';document.querySelectorAll('.sort-slot').forEach(s=>s.classList.remove('drag-over'));document.elementFromPoint(t.clientX,t.clientY)?.closest('.sort-slot')?.classList.add('drag-over');},{passive:false});
+  el.addEventListener('touchend',e=>{if(clone){document.body.removeChild(clone);clone=null;}el.classList.remove('dragging');document.querySelectorAll('.sort-slot').forEach(s=>s.classList.remove('drag-over'));const t=e.changedTouches[0];const slot=document.elementFromPoint(t.clientX,t.clientY)?.closest('.sort-slot');if(slot&&sortDragId&&!submitted){sfxDrop();placeSort(sortDragId,parseInt(slot.dataset.pos));}sortDragId=null;});
+}
+
+// ── MCQ ───────────────────────────────────────────────────────────────────
+function selectMCQ(id){
+  if(submitted)return;
+  document.querySelectorAll('.mcq-opt').forEach(o=>o.classList.remove('selected'));
+  document.getElementById('opt-'+id).classList.add('selected');
+  selectedMCQ=id;
+  document.getElementById('btn-submit').disabled=false;
+  sfxDrop();
+}
+window.selectMCQ=selectMCQ;
+
+// ── SUBMIT ────────────────────────────────────────────────────────────────
+function submitQ(){
+  if(submitted)return;
+  submitted=true;clearInterval(timerInterval);
+  let correct=0,total=0,ptsEarned=0;
+
+  if(currentQ.type==='chain'){
+    total=4;
+    ['stressor','wellbeing','staff','patient'].forEach(sl=>{
+      const cid=placements[sl];
+      const slotEl=document.getElementById('slot-'+sl);
+      const iconEl=document.getElementById('si-'+sl);
+      if(!cid){slotEl?.classList.add('incorrect');if(iconEl)iconEl.textContent='✗';return;}
+      const card=currentQ.cards.find(c=>c.id===cid);
+      const ok=card&&card.slot===sl;
+      slotEl?.classList.add(ok?'correct':'incorrect');
+      if(iconEl)iconEl.textContent=ok?'✓':'✗';
+      if(ok){correct++;const r=slotEl.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);}
+      const cardEl=document.getElementById('card-'+cid);
+      cardEl?.classList.remove('used');
+      cardEl?.classList.add(ok?'correct-flash':'wrong-flash');
+    });
+    ptsEarned=correct===4?currentQ.pts:correct>=2?Math.ceil(currentQ.pts/2):0;
+  } else if(currentQ.type==='sort'){
+    total=4;
+    const correctOrder=['Stressor','Wellbeing','Staff','Patient'];
+    for(let i=0;i<4;i++){
+      const cid=sortPlacements[i];
+      const slotEl=document.getElementById('sslot-'+i);
+      const iconEl=document.getElementById('ssi-'+i);
+      if(!cid){slotEl?.classList.add('incorrect');if(iconEl)iconEl.textContent='✗';continue;}
+      const item=currentQ.items.find(it=>it.id===cid);
+      const ok=item&&item.label===correctOrder[i];
+      slotEl?.classList.add(ok?'correct':'incorrect');
+      if(iconEl)iconEl.textContent=ok?'✓':'✗';
+      if(ok){correct++;const r=slotEl.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,10);}
+    }
+    ptsEarned=correct===4?currentQ.pts:correct>=2?Math.ceil(currentQ.pts/2):0;
+  } else {
+    total=1;
+    const chosen=currentQ.options.find(o=>o.id===selectedMCQ);
+    const ok=chosen&&chosen.correct;
+    const correctOpt=currentQ.options.find(o=>o.correct);
+    document.querySelectorAll('.mcq-opt').forEach(o=>o.classList.remove('selected'));
+    if(selectedMCQ)document.getElementById('opt-'+selectedMCQ)?.classList.add(ok?'correct':'incorrect');
+    document.getElementById('opt-'+correctOpt.id)?.classList.add('correct');
+    correct=ok?1:0;
+    if(ok){const r=document.getElementById('opt-'+correctOpt.id).getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,14);}
+    ptsEarned=ok?currentQ.pts:0;
+  }
+
+  const perfect=correct===total;
+  if(perfect){sfxPerfect();if(total===4)setTimeout(confetti,200);}
+  else if(correct>=Math.ceil(total/2))sfxCorrect();
+  else{sfxWrong();document.getElementById('q-area').classList.add('shake');setTimeout(()=>document.getElementById('q-area').classList.remove('shake'),450);}
+
+  if(ptsEarned>0){streak++;if(streak>=3){document.getElementById('gh-streak').textContent=`🔥 ×${streak}`;document.getElementById('gh-streak').classList.add('show');ptsEarned=Math.round(ptsEarned*(1+streak*.1));}}
+  else{streak=0;document.getElementById('gh-streak').classList.remove('show');}
+
+  score+=ptsEarned;
+  document.getElementById('gh-pts').textContent=score;
+  document.getElementById('gh-pts').style.color=perfect?'var(--yellow)':'var(--teal)';
+  setTimeout(()=>document.getElementById('gh-pts').style.color='var(--teal)',1000);
+
+  const fb=document.getElementById('q-fb');
+  fb.style.display='block';
+  fb.className='q-feedback '+(perfect?'correct':correct>0?'partial':'wrong');
+  fb.textContent=perfect?`🎉 Perfect! +${ptsEarned} pts`:(correct>0?`⚡ ${correct}/${total} correct +${ptsEarned} pts`:`✗ Incorrect — no points this round`);
+
+  if(streak>=2&&level<3){level++;showLevelUpToast();}
+  else if(!ptsEarned&&level>1)level--;
+  const lvlEl=document.getElementById('gh-level');
+  lvlEl.textContent=`Level ${level}`;
+  lvlEl.className=`gh-level l${level}`;
+
+  // Save to Firebase
+  if(window._fbSave) window._fbSave(playerName, score, level, questionIdx);
+
+  document.getElementById('btn-submit').style.display='none';
+  document.getElementById('btn-next').style.display='inline-block';
+}
+window.submitQ=submitQ;
+
+function showLevelUpToast(){
+  sfxLvlUp();
+  const t=document.getElementById('lvl-toast');
+  document.getElementById('lt-text').textContent=`Now on Level ${level}`;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInterval);
+  const arc=document.getElementById('t-arc'),num=document.getElementById('t-num');
+  const circ=131.9,total=timeLeft;
+  function tick(){
+    const pct=timeLeft/total;
+    arc.style.strokeDashoffset=circ*(1-pct);
+    arc.style.stroke=pct>.45?'var(--teal)':pct>.22?'var(--yellow)':'var(--pink)';
+    num.style.color=pct>.45?'#fff':pct>.22?'var(--yellow)':'var(--pink)';
+    num.textContent=timeLeft;
+    if(timeLeft<=8&&timeLeft>0)sfxTick();
+    if(timeLeft<=0){clearInterval(timerInterval);if(!submitted){sfxBuzzer();submitQ();}return;}
+    timeLeft--;
+  }
+  tick();
+  timerInterval=setInterval(tick,1000);
+}
+
+// ── NEXT / END ────────────────────────────────────────────────────────────
+function nextQ(){if(questionIdx>=10){endGame();return;}loadNextQ();}
+function endGame(){showFullLB();}
+window.nextQ=nextQ;
+
+// ── LEADERBOARD ───────────────────────────────────────────────────────────
+// Reads from the real-time cache populated by Firebase listener
+function getLB(){return window._lbCache||[];}
+
+window.refreshIngameLB = function(){
+  const lb=getLB().slice(0,6);
+  const rows=document.getElementById('ilb-rows');
+  if(!rows)return;
+  rows.innerHTML=lb.map((e,i)=>`
+    <div class="ilb-row ${e.name===playerName?'me':''}">
+      <div class="ilb-rank">${['🥇','🥈','🥉','4.','5.','6.'][i]}</div>
+      <div class="ilb-name">${e.name}</div>
+      <div class="ilb-pts">${e.score}</div>
+    </div>`).join('');
+};
+
+window.showFullLB = function(){buildFullLB();showScreen('lb-screen');};
+window.buildFullLB = function(){
+  const lb=getLB();
+  const tbl=document.getElementById('lb-table');
+  if(!lb.length){tbl.innerHTML='<div style="color:var(--muted);font-size:.9rem;text-align:center;padding:2rem">No scores yet</div>';return;}
+  const cls=['gold','silver','bronze'];const medals=['🥇','🥈','🥉'];
+  tbl.innerHTML=lb.map((e,i)=>`
+    <div class="lb-row ${cls[i]||''} ${e.name===playerName?'me':''}" style="animation-delay:${Math.min(i,.2)*.07}s">
+      <div class="lb-rank">${medals[i]||i+1}</div>
+      <div><div class="lb-name">${e.name}${e.name===playerName?' ◀':''}</div><div class="lb-detail">Level ${e.level} · ${e.qs} questions</div></div>
+      <div class="lb-streak">${e.score>=20?'🔥':'⚡'}</div>
+      <div class="lb-pts">${e.score}</div>
+    </div>`).join('');
+  const total=lb.length;
+  document.getElementById('lb-sub').textContent=`${total} player${total!==1?'s':''} · Ranked by total points`;
+};
+
+window.clearLB = async function(){
+  if(window._fbClear) await window._fbClear();
+  window._lbCache=[];
+  window.buildFullLB();
+  window.refreshIngameLB();
+};
+
+window.goLobby = function(){showScreen('lobby');};
+
+// ── CALL-ON ───────────────────────────────────────────────────────────────
+window.callOnStudent = function(){
+  const lb=getLB();
+  const pool=lb.length>0?lb.map(e=>e.name):[playerName||'a student'];
+  const name=pool[Math.floor(Math.random()*pool.length)];
+  document.getElementById('co-name').textContent=name;
+  document.getElementById('co-q').textContent=CALL_QS[Math.floor(Math.random()*CALL_QS.length)];
+  document.getElementById('callOn').classList.add('show');
+  sfxPerfect();burst(innerWidth/2,innerHeight/2,24);
+};
+window.dismissCall = function(){document.getElementById('callOn').classList.remove('show');};
+
+// ── TEACHER ───────────────────────────────────────────────────────────────
+window.toggleTeacher = function(){teacherVisible=!teacherVisible;document.getElementById('tp').classList.toggle('show',teacherVisible);};
+
+// ── SHOW SCREEN ───────────────────────────────────────────────────────────
+function showScreen(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
+
+window.showFullLB=window.showFullLB;
+</script>
+</body>
+</html>
